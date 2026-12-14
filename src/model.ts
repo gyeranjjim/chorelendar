@@ -1,17 +1,17 @@
 // Chore data and date rules. No UI or platform code, so every app shares it.
 
-/** Colors a tag can have. Mid-tone, so they show on light and dark themes and under a white tick. */
+/** Colors a tag can have. Muted mid-tones, so they show on light and dark themes and under a white tick. */
 export const TAG_COLORS = {
-  red: { name: 'Red', color: '#e5484d' },
-  orange: { name: 'Orange', color: '#ea6c1a' },
-  yellow: { name: 'Yellow', color: '#d4a017' },
-  green: { name: 'Green', color: '#2e9e5b' },
-  teal: { name: 'Teal', color: '#12a594' },
-  blue: { name: 'Blue', color: '#3b82f6' },
-  indigo: { name: 'Indigo', color: '#5b5bd6' },
-  purple: { name: 'Purple', color: '#8e4ec6' },
-  pink: { name: 'Pink', color: '#d6409f' },
-  brown: { name: 'Brown', color: '#a0704f' },
+  red: { name: 'Red', color: '#b8615b' },
+  orange: { name: 'Orange', color: '#b87548' },
+  yellow: { name: 'Yellow', color: '#9a803a' },
+  green: { name: 'Green', color: '#5f8f66' },
+  teal: { name: 'Teal', color: '#4c8a84' },
+  blue: { name: 'Blue', color: '#5a7fa6' },
+  indigo: { name: 'Indigo', color: '#6a6ca3' },
+  purple: { name: 'Purple', color: '#86689f' },
+  pink: { name: 'Pink', color: '#a8657f' },
+  brown: { name: 'Brown', color: '#8a6c55' },
 };
 export type TagColor = keyof typeof TAG_COLORS;
 export const TAG_COLOR_IDS = Object.keys(TAG_COLORS) as TagColor[];

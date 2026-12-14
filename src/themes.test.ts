@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ACCENTS, DARK_THEMES, LIGHT_THEMES, makeTheme, type Palette } from './themes.ts';
-import { DEFAULT_SETTINGS } from './model.ts';
+import { DEFAULT_SETTINGS, TAG_COLORS } from './model.ts';
 
 // WCAG contrast ratio between two #rrggbb colors.
 function contrast(a: string, b: string) {
@@ -38,4 +38,13 @@ test('mode and presets are applied, and unknown ids fall back', () => {
   assert.equal(t.accent, ACCENTS.pink.color);
   assert.equal(makeTheme({ ...s, appearance: 'system' }, false).bg, LIGHT_THEMES.classic.bg);
   assert.equal(makeTheme({ ...s, darkTheme: 'gone', accent: 'gone' }, false).bg, DARK_THEMES.classic.bg);
+});
+
+test('tag colors show a white tick and stand out on every theme', () => {
+  for (const { name, color } of Object.values(TAG_COLORS)) {
+    assert.ok(contrast('#ffffff', color) >= 3, `${name} tick: ${contrast('#ffffff', color).toFixed(2)}`);
+    for (const p of [...Object.values(LIGHT_THEMES), ...Object.values(DARK_THEMES)]) {
+      assert.ok(contrast(color, p.side) >= 3, `${name} on ${p.name} sidebar: ${contrast(color, p.side).toFixed(2)}`);
+    }
+  }
 });

@@ -69,7 +69,7 @@ function ThemeSwatch({ p, accent, on, onPress }: { p: Palette; accent: Accent; o
           <View style={{ flex: 1, borderTopWidth: 1, borderColor: p.line, flexDirection: 'row' }}>
             <View style={{ flex: 1, backgroundColor: p.off, borderRightWidth: 1, borderColor: p.line }} />
             <View style={{ flex: 2, padding: 3 }}>
-              <View style={{ height: 6, borderRadius: 2, backgroundColor: '#2e8b5744' }} />
+              <View style={{ height: 6, borderRadius: 2, backgroundColor: '#5f8f6644' }} />
             </View>
           </View>
         </View>
