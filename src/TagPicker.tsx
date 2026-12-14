@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
-import { TAG_COLOR_IDS, TAG_COLORS, UNTAGGED_COLOR, type TagColor } from './model';
+import { Modal, Pressable, Text, TextInput, View } from 'react-native';
+import { TAG_COLOR_IDS, TAG_COLORS, UNTAGGED_COLOR, type Tag, type TagColor } from './model';
 import { useTags, useTheme } from './theme';
 import { Btn, isWeb } from './ui';
 
@@ -39,7 +39,7 @@ export function TagPicker({ value, onChange, onAdd }: { value: string | null; on
           </Pressable>
         )}
       </View>
-      {adding && <NewTag onCancel={() => setAdding(false)} onAdd={(name, color) => {
+      {adding && <TagForm submitLabel="Add tag" onCancel={() => setAdding(false)} onSubmit={(name, color) => {
         const r = onAdd(name, color);
         if ('id' in r) { onChange(r.id); setAdding(false); }
         return r;
@@ -48,18 +48,24 @@ export function TagPicker({ value, onChange, onAdd }: { value: string | null; on
   );
 }
 
-/** Name a tag and pick its color. */
-function NewTag({ onAdd, onCancel }: { onAdd: AddTag; onCancel: () => void }) {
+/** Name a tag and pick its color. Used to add a tag and to edit one. */
+export function TagForm({ initial, submitLabel, onSubmit, onCancel }: {
+  initial?: { name: string; color: TagColor }; submitLabel: string;
+  onSubmit: (name: string, color: TagColor) => { error: string } | unknown; onCancel: () => void;
+}) {
   const t = useTheme();
   const tags = useTags();
-  // Start on a color no tag uses yet, so new tags are easy to tell apart.
-  const [color, setColor] = useState<TagColor>(() => TAG_COLOR_IDS.find(c => !tags.some(x => x.color === c)) ?? 'blue');
-  const [name, setName] = useState('');
+  // A new tag starts on a color no tag uses yet, so tags are easy to tell apart.
+  const [color, setColor] = useState<TagColor>(() => initial?.color ?? TAG_COLOR_IDS.find(c => !tags.some(x => x.color === c)) ?? 'blue');
+  const [name, setName] = useState(initial?.name ?? '');
   const [error, setError] = useState('');
-  const submit = () => { const r = onAdd(name, color); if ('error' in r) setError(r.error); };
+  const submit = () => {
+    const r = onSubmit(name, color);
+    if (r && typeof r === 'object' && 'error' in r) setError((r as { error: string }).error);
+  };
 
   return (
-    <View role="group" aria-label="New tag" style={{ gap: 10, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: t.line, backgroundColor: t.side }}>
+    <View role="group" aria-label={submitLabel} style={{ gap: 10, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: t.line, backgroundColor: t.side }}>
       <TextInput
         aria-label="Tag name" placeholder="Tag name, e.g. Kitchen" placeholderTextColor={t.muted} value={name} autoFocus maxLength={30}
         onChangeText={x => { setName(x); setError(''); }} onSubmitEditing={submit} returnKeyType="done"
@@ -82,8 +88,45 @@ function NewTag({ onAdd, onCancel }: { onAdd: AddTag; onCancel: () => void }) {
       {!!error && <Text role="alert" style={{ fontSize: 13, color: t.danger }}>{error}</Text>}
       <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end' }}>
         <Btn label="Cancel" onPress={onCancel} />
-        <Btn kind="primary" label="Add tag" disabled={!name.trim()} onPress={submit} />
+        <Btn kind="primary" label={submitLabel} disabled={!name.trim()} onPress={submit} />
       </View>
     </View>
+  );
+}
+
+/** Rename, recolor or delete a tag. Deleting asks first and says how many chores lose the tag. */
+export function TagEditor({ tag, uses, onSave, onDelete, onClose }: {
+  tag: Tag; uses: number; onSave: (name: string, color: TagColor) => { error: string } | unknown; onDelete: () => void; onClose: () => void;
+}) {
+  const t = useTheme();
+  const [confirming, setConfirming] = useState(false);
+  const chores = uses === 1 ? '1 chore' : `${uses} chores`;
+  return (
+    <Modal transparent visible animationType="fade" onRequestClose={onClose}>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#00000066', padding: 16 }}>
+        <View role="dialog" aria-label="Edit tag" style={{ width: '100%', maxWidth: 420, backgroundColor: t.bg, borderRadius: 14, borderWidth: 1, borderColor: t.line, padding: 20, gap: 14 }}>
+          <Text role="heading" style={{ fontSize: 18, fontWeight: '700', color: t.text }}>Edit tag</Text>
+          {confirming ? (
+            <View style={{ gap: 14 }}>
+              <Text style={{ fontSize: 14, color: t.text }}>
+                Delete "{tag.name}"? {uses > 0 ? `${chores} will be kept but lose this tag.` : 'No chores use it.'}
+              </Text>
+              <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end' }}>
+                <Btn label="Keep tag" onPress={() => setConfirming(false)} />
+                <Btn kind="danger" label="Delete tag" onPress={onDelete} />
+              </View>
+            </View>
+          ) : (
+            <>
+              <TagForm initial={tag} submitLabel="Save" onCancel={onClose} onSubmit={onSave} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Btn kind="danger" label="Delete tag…" accessibilityLabel="Delete tag" onPress={() => setConfirming(true)} />
+                <Text style={{ flex: 1, fontSize: 12, color: t.muted }}>{uses > 0 ? `Used by ${chores}.` : 'Not used by any chores.'}</Text>
+              </View>
+            </>
+          )}
+        </View>
+      </View>
+    </Modal>
   );
 }

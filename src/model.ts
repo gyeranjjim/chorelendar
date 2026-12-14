@@ -197,14 +197,40 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const edit = (d: Data, id: string, change: (c: Chore) => Partial<Chore>): Data =>
   ({ ...d, chores: d.chores.map(c => (c.id === id ? { ...c, ...change(c) } : c)) });
 
+const cleanName = (name: string) => name.trim().replace(/\s+/g, ' ');
+/** Why a tag name can't be used, or '' if it can. `except` is the tag being renamed. */
+function nameProblem(d: Data, name: string, except?: string) {
+  if (!name) return 'Give the tag a name.';
+  if (d.tags.some(t => t.id !== except && t.name.toLowerCase() === name.toLowerCase())) return `There's already a tag called "${name}".`;
+  return '';
+}
+
 /** Adds a tag and returns it with the new data. Names are unique, ignoring case. */
 export function addTag(d: Data, name: string, color: TagColor): { data: Data; tag: Tag } | { error: string } {
-  const clean = name.trim().replace(/\s+/g, ' ');
-  if (!clean) return { error: 'Give the tag a name.' };
-  if (d.tags.some(t => t.name.toLowerCase() === clean.toLowerCase())) return { error: `There's already a tag called "${clean}".` };
+  const clean = cleanName(name);
+  const error = nameProblem(d, clean);
+  if (error) return { error };
   const tag: Tag = { id: newId(), name: clean, color };
   return { data: { ...d, tags: [...d.tags, tag] }, tag };
 }
+
+/** Renames or recolors a tag. Its chores keep it. */
+export function editTag(d: Data, id: string, name: string, color: TagColor): { data: Data } | { error: string } {
+  const clean = cleanName(name);
+  const error = nameProblem(d, clean, id);
+  if (error) return { error };
+  return { data: { ...d, tags: d.tags.map(t => (t.id === id ? { ...t, name: clean, color } : t)) } };
+}
+
+/** Deletes a tag. Its chores are kept and become untagged. */
+export const deleteTag = (d: Data, id: string): Data => ({
+  ...d,
+  tags: d.tags.filter(t => t.id !== id),
+  hidden: d.hidden.filter(x => x !== id),
+  chores: d.chores.map(c => (c.tag === id ? { ...c, tag: null } : c)),
+});
+
+export const tagUses = (d: Data, id: string) => d.chores.filter(c => c.tag === id).length;
 
 export function toggle(d: Data, id: string, day: Day | null): Data {
   const k = day ?? ANY;

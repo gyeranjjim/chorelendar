@@ -93,3 +93,22 @@ test('hiding a tag hides its chores but never untagged ones', () => {
   assert.deepEqual(m.visible(d).map(c => c.title), ['loose']);
   assert.deepEqual(m.save(d, null, { ...base, tag: r.tag.id }).hidden, []); // saving into it shows it again
 });
+
+test('editing and deleting tags', () => {
+  const a = m.addTag(m.EMPTY, 'Garden', 'green');
+  assert.ok('tag' in a);
+  const b = m.addTag(a.data, 'Kitchen', 'red');
+  assert.ok('tag' in b);
+  let d = m.save(b.data, null, { ...base, tag: a.tag.id });
+  d = { ...d, hidden: [a.tag.id] };
+  assert.ok('error' in m.editTag(d, a.tag.id, 'KITCHEN', 'green'));
+  const e = m.editTag(d, a.tag.id, ' garden  beds ', 'teal'); // renaming to itself in other case is fine too
+  assert.ok('data' in e);
+  assert.deepEqual(e.data.tags[0], { id: a.tag.id, name: 'garden beds', color: 'teal' });
+  assert.ok('data' in m.editTag(d, a.tag.id, 'GARDEN', 'green'));
+  assert.equal(m.tagUses(d, a.tag.id), 1);
+  const gone = m.deleteTag(d, a.tag.id);
+  assert.deepEqual(gone.tags.map(t => t.name), ['Kitchen']);
+  assert.equal(gone.chores[0].tag, null); // chore kept, untagged
+  assert.deepEqual(gone.hidden, []);
+});
