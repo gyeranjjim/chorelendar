@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import { EMPTY, toKey, type Data } from './model';
+import { EMPTY, toKey, upgrade, type Data } from './model';
 
 const KEY = 'chorelendar';
 
@@ -16,8 +16,7 @@ export function useData() {
         const saved = await AsyncStorage.getItem(KEY);
         if (saved) {
           try {
-            const parsed = JSON.parse(saved);
-            setData({ ...EMPTY, ...parsed, settings: { ...EMPTY.settings, ...parsed.settings } });
+            setData(upgrade(JSON.parse(saved)));
           } catch {
             await AsyncStorage.setItem(`${KEY}.backup`, saved); // unreadable: keep a copy, start fresh
           }
