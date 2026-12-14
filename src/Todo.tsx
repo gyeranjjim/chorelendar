@@ -1,0 +1,100 @@
+import { useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useDrop } from './dnd';
+import {
+  clearDone, defaultList, fmt, fmtTime, isDone, LIST_IDS, LISTS, move, save, todoSections,
+  type Chore, type Data, type Day, type Entry,
+} from './model';
+import { useTheme } from './theme';
+import { Btn, Check, isWeb, Row } from './ui';
+
+function Section({ title, color, children, action, onDrop }: {
+  title: string; color?: string; children: ReactNode; action?: ReactNode; onDrop?: (id: string, from: Day | null) => void;
+}) {
+  const t = useTheme();
+  const [ref, over] = useDrop(item => onDrop?.(item.id, item.day));
+  return (
+    <View ref={onDrop ? ref : undefined} style={{ paddingTop: 14, borderRadius: 6, backgroundColor: over ? t.hover : 'transparent' }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
+        <Text role="heading" style={{ fontSize: isWeb ? 15 : 18, fontWeight: '700', color: color ?? t.text }}>{title}</Text>
+        {action}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+export function Todo({ data, today, update, onToggle, onOpen }: {
+  data: Data; today: Day;
+  update: (change: (d: Data) => Data) => void;
+  onToggle: (c: Chore, day: Day | null) => void;
+  onOpen: (c: Chore, day: Day | null) => void;
+}) {
+  const t = useTheme();
+  const [quick, setQuick] = useState('');
+  const { overdue, today: todays, soon, anytime } = todoSections(data, today);
+
+  const rows = (entries: Entry[], showDay: boolean, empty: string) =>
+    entries.length === 0
+      ? <Text style={{ color: t.muted, fontSize: 13 }}>{empty}</Text>
+      : entries.map(({ chore, day }) => {
+          const parts: string[] = [];
+          if (day && showDay) parts.push(fmt(day, { weekday: 'short', month: 'short', day: 'numeric' }));
+          if (day && chore.time) parts.push(fmtTime(chore.time));
+          return <Row key={chore.id} chore={chore} day={day} detail={parts.join(', ')} onToggle={onToggle} onOpen={onOpen} />;
+        });
+
+  const add = () => {
+    const title = quick.trim();
+    if (!title) return;
+    update(d => save(d, null, { title, date: null, time: '', list: defaultList(d), repeat: 'none', notes: '' }));
+    setQuick('');
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: isWeb ? t.side : t.bg }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
+        {overdue.length > 0 && <Section title="Overdue" color={t.danger}>{rows(overdue, true, '')}</Section>}
+        <Section title="Today" onDrop={(id, from) => update(d => move(d, id, from, today))}>
+          {rows(todays, false, 'Nothing due today.')}
+        </Section>
+        <Section title="Next 7 days">{rows(soon, true, 'Nothing coming up.')}</Section>
+        <Section
+          title="Anytime"
+          onDrop={(id, from) => update(d => move(d, id, from, null))}
+          action={anytime.some(e => isDone(e.chore, null)) && (
+            <Pressable role="button" hitSlop={8} onPress={() => update(clearDone)}>
+              <Text style={{ color: t.muted, fontSize: 12, textDecorationLine: 'underline' }}>Clear done</Text>
+            </Pressable>
+          )}>
+          {rows(anytime, false, 'Chores with no date go here.')}
+        </Section>
+      </ScrollView>
+
+      <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: 1, borderColor: t.line }}>
+        <TextInput
+          value={quick} onChangeText={setQuick} onSubmitEditing={add} submitBehavior="submit" maxLength={120}
+          aria-label="Add a chore without a date" placeholder="Add a chore for anytime" placeholderTextColor={t.muted}
+          style={{
+            flex: 1, minWidth: 0, minHeight: isWeb ? 32 : 40, paddingHorizontal: 9, borderWidth: 1, borderColor: t.line, borderRadius: 7,
+            color: t.text, backgroundColor: t.bg, fontSize: isWeb ? 14 : 16,
+          }}
+        />
+        <Btn label="Add" onPress={add} />
+      </View>
+
+      <View style={{ paddingHorizontal: 16, paddingVertical: 10, gap: isWeb ? 6 : 14, borderTopWidth: 1, borderColor: t.line, flexDirection: isWeb ? 'column' : 'row' }}>
+        {LIST_IDS.map(id => {
+          const on = !data.hidden.includes(id);
+          const flip = () => update(d => ({ ...d, hidden: on ? [...d.hidden, id] : d.hidden.filter(x => x !== id) }));
+          return (
+            <View key={id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Check square done={on} color={LISTS[id].color} label={`Show ${LISTS[id].name}`} onPress={flip} />
+              <Text onPress={flip} style={{ color: t.text, fontSize: 14 }}>{LISTS[id].name}</Text>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
