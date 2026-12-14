@@ -1,7 +1,7 @@
 import { Platform, Pressable, Text, View } from 'react-native';
 import { useDrag } from './dnd';
 import { fmtTime, isDone, LISTS, type Chore, type Day } from './model';
-import { useTheme } from './theme';
+import { useSettings, useTheme } from './theme';
 
 export const isWeb = Platform.OS === 'web';
 
@@ -78,6 +78,7 @@ interface ItemProps {
 export function Chip({ chore, day, onToggle, onOpen, wrap }: ItemProps & { wrap?: boolean }) {
   const t = useTheme();
   const ref = useDrag({ id: chore.id, day });
+  const { showTimes } = useSettings();
   const done = isDone(chore, day);
   const color = LISTS[chore.list].color;
   return (
@@ -96,7 +97,7 @@ export function Chip({ chore, day, onToggle, onOpen, wrap }: ItemProps & { wrap?
           style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, fontSize: 12, color: done ? t.muted : t.text, textDecorationLine: done ? 'line-through' : 'none' }}>
           {chore.title}
         </Text>
-        {!!chore.time && <Text numberOfLines={1} style={{ fontSize: 11, color: t.muted, flexShrink: 0 }}>{fmtTime(chore.time)}</Text>}
+        {showTimes && !!chore.time && <Text numberOfLines={1} style={{ fontSize: 11, color: t.muted, flexShrink: 0 }}>{fmtTime(chore.time)}</Text>}
       </Pressable>
     </View>
   );

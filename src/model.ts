@@ -40,8 +40,9 @@ export interface Settings {
   lightTheme: string;
   darkTheme: string;
   accent: string;
+  showTimes: boolean; // off: chores are logged by date only
 }
-export const DEFAULT_SETTINGS: Settings = { appearance: 'system', lightTheme: 'classic', darkTheme: 'classic', accent: 'red' };
+export const DEFAULT_SETTINGS: Settings = { appearance: 'system', lightTheme: 'classic', darkTheme: 'classic', accent: 'red', showTimes: true };
 
 export interface Data {
   chores: Chore[];

@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, Vie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DateField } from './DateField';
 import { LIST_IDS, LISTS, REPEATS, type Chore, type Day, type ListId, type Repeat, type Values } from './model';
-import { useTheme } from './theme';
+import { useSettings, useTheme } from './theme';
 import { Btn, Choice, isWeb } from './ui';
 
 export interface Editing { chore: Chore | null; day: Day | null }
@@ -24,6 +24,7 @@ export function Editor({ editing: { chore, day }, list, onSave, onDelete, onDele
   onSave: (v: Values) => void; onDelete: () => void; onDeleteFuture: () => void; onClose: () => void;
 }) {
   const t = useTheme();
+  const { showTimes } = useSettings();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const phone = width < 700;
@@ -62,7 +63,7 @@ export function Editor({ editing: { chore, day }, list, onSave, onDelete, onDele
             </Field>
             <View style={{ flexDirection: 'row', gap: 12 }}>
               <Field label="Date" flex><DateField mode="date" label="Date" value={v.date ?? ''} onChange={x => set({ date: x || null })} /></Field>
-              <Field label="Time" flex><DateField mode="time" label="Time" value={v.date ? v.time : ''} disabled={!v.date} onChange={x => set({ time: x })} /></Field>
+              {showTimes && <Field label="Time" flex><DateField mode="time" label="Time" value={v.date ? v.time : ''} disabled={!v.date} onChange={x => set({ time: x })} /></Field>}
             </View>
             <Field label="Repeat">
               <Choice label="Repeat" options={Object.entries(REPEATS) as [Repeat, string][]} value={v.date ? v.repeat : 'none'} disabled={!v.date} onChange={x => set({ repeat: x })} />

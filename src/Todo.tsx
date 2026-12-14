@@ -5,7 +5,7 @@ import {
   clearDone, defaultList, fmt, fmtTime, isDone, LIST_IDS, LISTS, move, save, todoSections,
   type Chore, type Data, type Day, type Entry,
 } from './model';
-import { useTheme } from './theme';
+import { useSettings, useTheme } from './theme';
 import { Btn, Check, isWeb, Row } from './ui';
 
 function Section({ title, color, children, action, onDrop }: {
@@ -31,6 +31,7 @@ export function Todo({ data, today, update, onToggle, onOpen }: {
   onOpen: (c: Chore, day: Day | null) => void;
 }) {
   const t = useTheme();
+  const { showTimes } = useSettings();
   const [quick, setQuick] = useState('');
   const { overdue, today: todays, soon, anytime } = todoSections(data, today);
 
@@ -40,7 +41,7 @@ export function Todo({ data, today, update, onToggle, onOpen }: {
       : entries.map(({ chore, day }) => {
           const parts: string[] = [];
           if (day && showDay) parts.push(fmt(day, { weekday: 'short', month: 'short', day: 'numeric' }));
-          if (day && chore.time) parts.push(fmtTime(chore.time));
+          if (day && chore.time && showTimes) parts.push(fmtTime(chore.time));
           return <Row key={chore.id} chore={chore} day={day} detail={parts.join(', ')} onToggle={onToggle} onOpen={onOpen} />;
         });
 

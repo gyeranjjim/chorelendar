@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import type { Settings as SettingsData } from './model';
 import { ACCENTS, DARK_THEMES, LIGHT_THEMES, type Accent, type Palette } from './themes';
 import { useTheme } from './theme';
@@ -27,6 +27,24 @@ function Setting({ label, hint, children }: { label: string; hint?: string; chil
       </View>
       {children}
     </View>
+  );
+}
+
+/** An on/off setting: label and hint on the left, switch on the right. */
+function Toggle({ label, hint, value, onChange }: { label: string; hint: string; value: boolean; onChange: (v: boolean) => void }) {
+  const t = useTheme();
+  return (
+    <Pressable onPress={() => onChange(!value)} style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontSize: 14, color: t.text, fontWeight: '600' }}>{label}</Text>
+        <Text style={{ fontSize: 13, color: t.muted }}>{hint}</Text>
+      </View>
+      <Switch
+        aria-label={label} value={value} onValueChange={onChange}
+        trackColor={{ false: t.muted, true: t.accent }} thumbColor="#ffffff"
+        {...(isWeb ? { activeThumbColor: '#ffffff' } : {})}
+      />
+    </Pressable>
   );
 }
 
@@ -115,6 +133,13 @@ export function Settings({ settings, onChange }: { settings: SettingsData; onCha
         <Setting label="Accent color" hint="Used for buttons and today's date.">
           <AccentPicker value={settings.accent} onChange={id => onChange({ accent: id })} />
         </Setting>
+      </Section>
+      <Section title="Chores">
+        <Toggle
+          label="Chore times"
+          hint="Turn off to log chores by date only. The Time field and times on chores are hidden. Times already set are kept and come back if you turn this on again."
+          value={settings.showTimes} onChange={showTimes => onChange({ showTimes })}
+        />
       </Section>
     </ScrollView>
   );
