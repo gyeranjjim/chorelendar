@@ -1,0 +1,58 @@
+{
+  "name": "chorelendar",
+  "productName": "Chorelendar",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.ts",
+  "dependencies": {
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-community/datetimepicker": "9.2.1",
+    "expo": "~58.1.2",
+    "expo-status-bar": "~58.0.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-web": "^0.21.4"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "typescript": "~6.0.3"
+  },
+  "description": "Calendar and to-do list for chores",
+  "author": "Chorelendar",
+  "scripts": {
+    "test": "node --test src/model.test.ts",
+    "typecheck": "tsc",
+    "iphone": "expo start",
+    "build:web": "expo export --platform web",
+    "windows": "npm run build:web && electron electron/main.cjs",
+    "installer": "npm run build:web && electron-builder --win"
+  },
+  "build": {
+    "appId": "com.chorelendar.app",
+    "productName": "Chorelendar",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "electron/**",
+      "package.json",
+      "!node_modules/**"
+    ],
+    "extraMetadata": {
+      "main": "electron/main.cjs"
+    },
+    "npmRebuild": false,
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
+    }
+  }
+}
