@@ -1,10 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DateField } from './DateField';
 import { REPEATS, type Chore, type Day, type Repeat, type Values } from './model';
-import { TagPicker, type AddTag } from './TagPicker';
-import { useSettings, useTheme } from './theme';
+import { TagPicker, type AddTag, type Draft } from './TagPicker';
+import { useSettings, useTags, useTheme } from './theme';
 import { Btn, Choice, isWeb } from './ui';
 
 export interface Editing { chore: Chore | null; day: Day | null }
@@ -36,7 +36,20 @@ export function Editor({ editing: { chore, day }, onAddTag, onSave, onDelete, on
 
   const series = !!chore && chore.repeat !== 'none';
   const title = v.title.trim();
-  const save = () => { if (title) onSave({ ...v, title, notes: v.notes.trim() }); };
+  const tags = useTags();
+  const draft = useRef<Draft | null>(null);
+  const save = () => {
+    if (!title) return;
+    // A tag typed into New tag but not added yet: add it now and put the chore on it.
+    // If that name is already a tag, use that tag.
+    let tag = v.tag;
+    const typed = draft.current?.name.trim().replace(/\s+/g, ' ');
+    if (draft.current && typed) {
+      const r = onAddTag(typed, draft.current.color);
+      tag = 'id' in r ? r.id : tags.find(x => x.name.toLowerCase() === typed.toLowerCase())?.id ?? tag;
+    }
+    onSave({ ...v, tag, title, notes: v.notes.trim() });
+  };
   const input = {
     borderWidth: 1, borderColor: t.line, borderRadius: 7, paddingHorizontal: 9, minHeight: isWeb ? 36 : 44,
     color: t.text, backgroundColor: t.bg, fontSize: isWeb ? 14 : 16,
@@ -70,7 +83,7 @@ export function Editor({ editing: { chore, day }, onAddTag, onSave, onDelete, on
               <Choice label="Repeat" options={Object.entries(REPEATS) as [Repeat, string][]} value={v.date ? v.repeat : 'none'} disabled={!v.date} onChange={x => set({ repeat: x })} />
             </Field>
             <Field label="Tag">
-              <TagPicker value={v.tag} onChange={x => set({ tag: x })} onAdd={onAddTag} />
+              <TagPicker value={v.tag} onChange={x => set({ tag: x })} onAdd={onAddTag} onDraft={d => { draft.current = d; }} />
             </Field>
             <Field label="Notes">
               <TextInput aria-label="Notes" multiline value={v.notes} onChangeText={x => set({ notes: x })} style={[input, { minHeight: 68, paddingVertical: 8, textAlignVertical: 'top' }]} />
