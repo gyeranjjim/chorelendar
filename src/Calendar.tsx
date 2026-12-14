@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useDrop } from './dnd';
 import { choresOn, daysFrom, fmt, fmtTime, isDone, LISTS, monthDays, startOfWeek, toDate, type Chore, type Data, type Day } from './model';
-import { useTheme } from './theme';
+import { useSettings, useTheme } from './theme';
 import { Btn, Chip, Row } from './ui';
 
 export interface CalendarProps {
@@ -105,6 +105,7 @@ export function WideCalendar(p: CalendarProps) {
 /** Phone layout: a small month or week, with the chosen day's chores underneath. */
 export function PhoneCalendar({ onPick, ...p }: CalendarProps & { onPick: (day: Day) => void }) {
   const t = useTheme();
+  const { showTimes } = useSettings();
   const month = p.cursor.slice(0, 7);
   const weekView = p.data.view === 'week';
   const weeks = weeksOf(weekView ? daysFrom(startOfWeek(p.cursor), 7) : monthDays(p.cursor));
@@ -149,7 +150,7 @@ export function PhoneCalendar({ onPick, ...p }: CalendarProps & { onPick: (day: 
         </View>
         {chores.length === 0 && <Text style={{ color: t.muted, fontSize: 15 }}>Nothing due.</Text>}
         {chores.map(c => (
-          <Row key={c.id} chore={c} day={p.cursor} detail={c.time ? fmtTime(c.time) : ''} onOpen={p.onOpen} onToggle={p.onToggle} />
+          <Row key={c.id} chore={c} day={p.cursor} detail={c.time && showTimes ? fmtTime(c.time) : ''} onOpen={p.onOpen} onToggle={p.onToggle} />
         ))}
       </ScrollView>
     </View>
