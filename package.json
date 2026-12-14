@@ -62,8 +62,7 @@
     "publish": {
       "provider": "github",
       "owner": "gyeranjjim",
-      "repo": "chorelendar",
-      "releaseType": "release"
+      "repo": "chorelendar"
     }
   },
   "repository": "github:gyeranjjim/chorelendar"
