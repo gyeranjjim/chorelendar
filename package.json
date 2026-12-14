@@ -32,8 +32,7 @@
     "build:web": "expo export --platform web",
     "windows": "npm run build:web && electron electron/main.cjs",
     "installer": "npm run build:web && npm run build:electron && electron-builder --win --publish never",
-    "build:electron": "esbuild electron/main.cjs --bundle --platform=node --target=node22 --external:electron --outfile=build/main.cjs",
-    "release": "npm run build:web && npm run build:electron && electron-builder --win --publish always"
+    "build:electron": "esbuild electron/main.cjs --bundle --platform=node --target=node22 --external:electron --outfile=build/main.cjs"
   },
   "build": {
     "appId": "com.chorelendar.app",
