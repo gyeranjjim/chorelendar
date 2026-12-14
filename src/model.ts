@@ -35,13 +35,22 @@ export interface Chore extends Values {
   skip: Day[]; // days removed from a repeating chore
   until: Day | null; // last day of a repeating chore
 }
+export interface Settings {
+  appearance: 'system' | 'light' | 'dark';
+  lightTheme: string;
+  darkTheme: string;
+  accent: string;
+}
+export const DEFAULT_SETTINGS: Settings = { appearance: 'system', lightTheme: 'classic', darkTheme: 'classic', accent: 'red' };
+
 export interface Data {
   chores: Chore[];
   hidden: ListId[];
   view: 'month' | 'week';
+  settings: Settings;
 }
 
-export const EMPTY: Data = { chores: [], hidden: [], view: 'month' };
+export const EMPTY: Data = { chores: [], hidden: [], view: 'month', settings: DEFAULT_SETTINGS };
 const ANY = 'any';
 const LOCALE = 'en-US';
 
