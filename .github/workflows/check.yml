@@ -1,0 +1,25 @@
+name: Check
+
+# Runs on every pull request. main only accepts changes that pass.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx tsc
+      - run: npm run build:web
+      - run: npm run build:electron
