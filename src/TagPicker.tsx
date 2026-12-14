@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { TAG_COLOR_IDS, TAG_COLORS, UNTAGGED_COLOR, type Tag, type TagColor } from './model';
 import { useTags, useTheme } from './theme';
 import { Btn, isWeb } from './ui';
+
+/** A tag typed into the New tag form but not added yet. */
+export interface Draft { name: string; color: TagColor }
 
 export type AddTag = (name: string, color: TagColor) => { id: string } | { error: string };
 
@@ -11,7 +14,9 @@ function Dot({ color, size = 10 }: { color: string; size?: number }) {
 }
 
 /** Pick a chore's tag: every tag as color + name, then a button that makes a new one. */
-export function TagPicker({ value, onChange, onAdd }: { value: string | null; onChange: (id: string | null) => void; onAdd: AddTag }) {
+export function TagPicker({ value, onChange, onAdd, onDraft }: {
+  value: string | null; onChange: (id: string | null) => void; onAdd: AddTag; onDraft?: (d: Draft | null) => void;
+}) {
   const t = useTheme();
   const tags = useTags();
   const [adding, setAdding] = useState(false);
@@ -39,9 +44,9 @@ export function TagPicker({ value, onChange, onAdd }: { value: string | null; on
           </Pressable>
         )}
       </View>
-      {adding && <TagForm submitLabel="Add tag" onCancel={() => setAdding(false)} onSubmit={(name, color) => {
+      {adding && <TagForm submitLabel="Add tag" onDraft={onDraft} onCancel={() => { setAdding(false); onDraft?.(null); }} onSubmit={(name, color) => {
         const r = onAdd(name, color);
-        if ('id' in r) { onChange(r.id); setAdding(false); }
+        if ('id' in r) { onChange(r.id); setAdding(false); onDraft?.(null); }
         return r;
       }} />}
     </View>
@@ -49,8 +54,8 @@ export function TagPicker({ value, onChange, onAdd }: { value: string | null; on
 }
 
 /** Name a tag and pick its color. Used to add a tag and to edit one. */
-export function TagForm({ initial, submitLabel, onSubmit, onCancel }: {
-  initial?: { name: string; color: TagColor }; submitLabel: string;
+export function TagForm({ initial, submitLabel, onSubmit, onCancel, onDraft }: {
+  initial?: { name: string; color: TagColor }; submitLabel: string; onDraft?: (d: Draft) => void;
   onSubmit: (name: string, color: TagColor) => { error: string } | unknown; onCancel: () => void;
 }) {
   const t = useTheme();
@@ -59,6 +64,7 @@ export function TagForm({ initial, submitLabel, onSubmit, onCancel }: {
   const [color, setColor] = useState<TagColor>(() => initial?.color ?? TAG_COLOR_IDS.find(c => !tags.some(x => x.color === c)) ?? 'blue');
   const [name, setName] = useState(initial?.name ?? '');
   const [error, setError] = useState('');
+  useEffect(() => { onDraft?.({ name, color }); }, [name, color]); // eslint-disable-line react-hooks/exhaustive-deps
   const submit = () => {
     const r = onSubmit(name, color);
     if (r && typeof r === 'object' && 'error' in r) setError((r as { error: string }).error);
