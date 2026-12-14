@@ -127,7 +127,7 @@ export function TagEditor({ tag, uses, onSave, onDelete, onClose }: {
               <TagForm initial={tag} submitLabel="Save" onCancel={onClose} onSubmit={onSave} />
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Btn kind="danger" label="Delete tag…" accessibilityLabel="Delete tag" onPress={() => setConfirming(true)} />
-                <Text style={{ flex: 1, fontSize: 12, color: t.muted }}>{uses > 0 ? `Used by ${chores}.` : 'Not used by any chores.'}</Text>
+                {uses > 0 && <Text style={{ flex: 1, fontSize: 12, color: t.muted }}>Used by {chores}.</Text>}
               </View>
             </>
           )}
