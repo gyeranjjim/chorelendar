@@ -33,23 +33,24 @@ jobs:
         id: version
         shell: bash
         run: |
-          npm version "0.1.${{ github.run_number }}" --no-git-tag-version
-          echo "tag=v0.1.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
-      # Uploads the installer, its blockmap and latest.yml to a draft release.
-      - name: Build and upload
-        run: npm run release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      # Installed apps read latest.yml, so publish only once everything is attached.
+          version="0.1.${{ github.run_number }}"
+          npm version "$version" --no-git-tag-version
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      # Builds the installer, its blockmap and latest.yml into release/ without uploading.
+      - name: Build installer
+        run: npm run installer
+      # One command creates the release with every file at once, so uploads can't race.
+      # Installed apps read latest.yml to find the new version.
       - name: Publish release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          assets=$(gh release view "$TAG" --json assets --jq '[.assets[].name] | join(" ")')
-          echo "Assets: $assets"
-          for f in latest.yml .exe .exe.blockmap; do
-            case " $assets" in *"$f"*) ;; *) echo "::error::$f is missing from $TAG"; exit 1 ;; esac
+          files=("release/Chorelendar-Setup-$VERSION.exe" "release/Chorelendar-Setup-$VERSION.exe.blockmap" "release/latest.yml")
+          for f in "${files[@]}"; do
+            [ -s "$f" ] || { echo "::error::$f was not built"; exit 1; }
           done
-          gh release edit "$TAG" --draft=false --latest --target "$GITHUB_SHA"
+          grep -q "^version: $VERSION$" release/latest.yml || { echo "::error::latest.yml is not for $VERSION"; exit 1; }
+          gh release create "v$VERSION" "${files[@]}" \
+            --title "$VERSION" --target "$GITHUB_SHA" --latest --generate-notes
