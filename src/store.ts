@@ -16,7 +16,8 @@ export function useData() {
         const saved = await AsyncStorage.getItem(KEY);
         if (saved) {
           try {
-            setData({ ...EMPTY, ...JSON.parse(saved) });
+            const parsed = JSON.parse(saved);
+            setData({ ...EMPTY, ...parsed, settings: { ...EMPTY.settings, ...parsed.settings } });
           } catch {
             await AsyncStorage.setItem(`${KEY}.backup`, saved); // unreadable: keep a copy, start fresh
           }

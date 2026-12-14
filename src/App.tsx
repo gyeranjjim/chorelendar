@@ -6,7 +6,8 @@ import { PhoneCalendar, WideCalendar, type CalendarProps } from './Calendar';
 import { Editor, type Editing } from './Editor';
 import { addDays, addMonths, defaultList, fmt, move, remove, removeFuture, save, startOfWeek, toggle, type Chore, type Data, type Day } from './model';
 import { useData, useToday } from './store';
-import { useTheme } from './theme';
+import { Settings } from './Settings';
+import { ThemeProvider, useTheme } from './theme';
 import { Todo } from './Todo';
 import { Btn, isWeb } from './ui';
 
@@ -30,13 +31,14 @@ function Segments<T extends string>({ options, value, onChange, fill }: {
   );
 }
 
-function Main() {
+type Tab = 'calendar' | 'todo' | 'settings';
+
+function Screen({ data, update, status }: ReturnType<typeof useData>) {
   const t = useTheme();
-  const { data, update, status } = useData();
   const today = useToday();
   const phone = useWindowDimensions().width < 700;
   const [cursor, setCursor] = useState(today);
-  const [tab, setTab] = useState<'calendar' | 'todo'>('calendar');
+  const [tab, setTab] = useState<Tab>('calendar'); // wide windows only use calendar and settings
   const [editing, setEditing] = useState<Editing | null>(null);
 
   // At midnight, follow today if that's the day being looked at.
@@ -60,7 +62,7 @@ function Main() {
 
   // Keyboard shortcuts on Windows, Mac and web
   useEffect(() => {
-    if (!isWeb || editing) return;
+    if (!isWeb || editing || tab === 'settings') return;
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).matches('input, textarea')) return;
       const actions: Record<string, () => void> = {
@@ -101,18 +103,23 @@ function Main() {
     </Text>
   );
   const todo = <Todo data={data} today={today} update={update} onToggle={onToggle} onOpen={onOpen} />;
+  const settings = <Settings settings={data.settings} onChange={change => update(d => ({ ...d, settings: { ...d.settings, ...change } }))} />;
+  const title = (text: string) => <Text role="heading" style={{ flex: 1, fontSize: 26, fontWeight: '700', color: t.text }}>{text}</Text>;
+  const wideTab = tab === 'settings' ? 'settings' : 'calendar';
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }}>
-      <StatusBar style="auto" />
+      <StatusBar style={t.dark ? 'light' : 'dark'} />
       {phone ? (
         <View style={{ flex: 1 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8 }}>
-            {tab === 'calendar' ? heading : <Text role="heading" style={{ flex: 1, fontSize: 26, fontWeight: '700', color: t.text }}>To do</Text>}
-            <Btn kind="primary" label="New chore" onPress={onNew} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8, minHeight: 56 }}>
+            {tab === 'calendar' ? heading : title(tab === 'todo' ? 'To do' : 'Settings')}
+            {tab !== 'settings' && <Btn kind="primary" label="New chore" onPress={onNew} />}
           </View>
           {warning}
-          {tab === 'todo' ? todo : (
+          {tab === 'todo' && todo}
+          {tab === 'settings' && settings}
+          {tab === 'calendar' && (
             <>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 10 }}>
                 {viewSwitch}{nav}
@@ -121,19 +128,20 @@ function Main() {
             </>
           )}
           <View style={{ flexDirection: 'row', padding: 8, borderTopWidth: 1, borderColor: t.line }}>
-            <Segments fill options={[['calendar', 'Calendar'], ['todo', 'To do']]} value={tab} onChange={setTab} />
+            <Segments fill options={[['calendar', 'Calendar'], ['todo', 'To do'], ['settings', 'Settings']]} value={tab} onChange={setTab} />
           </View>
         </View>
       ) : (
         <View style={{ flex: 1, flexDirection: 'row' }}>
           <View style={{ width: 270, borderRightWidth: 1, borderColor: t.line }}>{todo}</View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 14 }}>
-              {heading}{viewSwitch}{nav}
-              <Btn kind="primary" label="New chore" onPress={onNew} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 14, minHeight: 64 }}>
+              {wideTab === 'settings' ? title('Settings') : <>{heading}{viewSwitch}{nav}</>}
+              <Segments options={[['calendar', 'Calendar'], ['settings', 'Settings']]} value={wideTab} onChange={setTab} />
+              {wideTab === 'calendar' && <Btn kind="primary" label="New chore" onPress={onNew} />}
             </View>
             {warning}
-            <WideCalendar {...calendar} />
+            {wideTab === 'settings' ? <View style={{ flex: 1, borderTopWidth: 1, borderColor: t.line }}>{settings}</View> : <WideCalendar {...calendar} />}
           </View>
         </View>
       )}
@@ -147,6 +155,12 @@ function Main() {
       )}
     </SafeAreaView>
   );
+}
+
+/** Loads the saved data first, so the chosen theme applies from the first frame. */
+function Main() {
+  const store = useData();
+  return <ThemeProvider settings={store.data.settings}><Screen {...store} /></ThemeProvider>;
 }
 
 export default function App() {
