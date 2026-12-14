@@ -136,9 +136,12 @@ function Screen({ data, update, status }: ReturnType<typeof useData>) {
           <View style={{ width: 270, borderRightWidth: 1, borderColor: t.line }}>{todo}</View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 14, minHeight: 64 }}>
-              {wideTab === 'settings' ? title('Settings') : <>{heading}{viewSwitch}{nav}</>}
+              {wideTab === 'settings'
+                ? title('Settings')
+                : <>{heading}{viewSwitch}{nav}<Btn kind="primary" label="New chore" onPress={onNew} /></>}
+              {/* Last in the row, so it stays in the same spot on both pages. */}
               <Segments options={[['calendar', 'Calendar'], ['settings', 'Settings']]} value={wideTab} onChange={setTab} />
-              {wideTab === 'calendar' && <Btn kind="primary" label="New chore" onPress={onNew} />}
+
             </View>
             {warning}
             {wideTab === 'settings' ? <View style={{ flex: 1, borderTopWidth: 1, borderColor: t.line }}>{settings}</View> : <WideCalendar {...calendar} />}
