@@ -4,7 +4,7 @@ import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { PhoneCalendar, WideCalendar, type CalendarProps } from './Calendar';
 import { Editor, type Editing } from './Editor';
-import { addDays, addMonths, defaultList, fmt, move, remove, removeFuture, save, startOfWeek, toggle, type Chore, type Data, type Day } from './model';
+import { addDays, addMonths, addTag, fmt, move, remove, removeFuture, save, startOfWeek, toggle, type Chore, type Data, type Day } from './model';
 import { useData, useToday } from './store';
 import { Settings } from './Settings';
 import { ThemeProvider, useTheme } from './theme';
@@ -150,7 +150,13 @@ function Screen({ data, update, status }: ReturnType<typeof useData>) {
       )}
       {editing && (
         <Editor
-          key={`${editing.chore?.id}|${editing.day}`} editing={editing} list={defaultList(data)} onClose={close}
+          key={`${editing.chore?.id}|${editing.day}`} editing={editing} onClose={close}
+          onAddTag={(name, color) => {
+            const r = addTag(data, name, color);
+            if ('error' in r) return r;
+            update(d => ({ ...d, tags: [...d.tags, r.tag] }));
+            return { id: r.tag.id };
+          }}
           onSave={v => { update(d => save(d, editing.chore?.id ?? null, v)); close(); }}
           onDelete={() => { update(d => remove(d, editing.chore!, editing.day)); close(); }}
           onDeleteFuture={() => { update(d => removeFuture(d, editing.chore!, editing.day!)); close(); }}
@@ -163,7 +169,7 @@ function Screen({ data, update, status }: ReturnType<typeof useData>) {
 /** Loads the saved data first, so the chosen theme applies from the first frame. */
 function Main() {
   const store = useData();
-  return <ThemeProvider settings={store.data.settings}><Screen {...store} /></ThemeProvider>;
+  return <ThemeProvider settings={store.data.settings} tags={store.data.tags}><Screen {...store} /></ThemeProvider>;
 }
 
 export default function App() {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as m from './model.ts';
 
-const base: m.Values = { title: 'x', date: '2026-12-11', time: '', list: 'chores', repeat: 'none', notes: '' };
+const base: m.Values = { title: 'x', date: '2026-12-11', time: '', tag: null, repeat: 'none', notes: '' };
 const make = (v: Partial<m.Values>) => m.save(m.EMPTY, null, { ...base, ...v });
 
 test('monthly on the 31st uses the last day of shorter months', () => {
@@ -61,6 +61,54 @@ test('overdue shows the latest missed day only', () => {
   assert.equal(m.overdueSince(c, '2026-12-11'), null); // due again today
 });
 
-test('saving into a hidden list shows it again', () => {
-  assert.deepEqual(m.save({ ...m.EMPTY, hidden: ['chores'] }, null, base).hidden, []);
+
+test('chores saved before 0.2 lose their old list and start untagged', () => {
+  const old = { chores: [{ id: 'a', title: 'x', date: null, time: '', list: 'errands', repeat: 'none', notes: '', done: [], skip: [], until: null }], hidden: ['errands'], view: 'week' };
+  const d = m.upgrade(old);
+  assert.equal(d.chores[0].tag, null);
+  assert.ok(!('list' in d.chores[0]));
+  assert.deepEqual(d.hidden, []);
+  assert.deepEqual(d.tags, []);
+  assert.equal(d.view, 'week');
+  assert.equal(d.settings.showTimes, true);
+  assert.deepEqual(m.upgrade(null), m.EMPTY);
+});
+
+test('adding tags: names are trimmed and unique, ignoring case', () => {
+  const r = m.addTag(m.EMPTY, '  Kitchen   duties ', 'green');
+  assert.ok('tag' in r);
+  assert.equal(r.tag.name, 'Kitchen duties');
+  assert.ok('error' in m.addTag(r.data, 'kitchen DUTIES', 'blue'));
+  assert.ok('error' in m.addTag(r.data, '   ', 'blue'));
+  assert.equal(m.tagColor(r.data, r.tag.id), m.TAG_COLORS.green.color);
+  assert.equal(m.tagColor(r.data, null), m.UNTAGGED_COLOR);
+});
+
+test('hiding a tag hides its chores but never untagged ones', () => {
+  const r = m.addTag(m.EMPTY, 'Garden', 'green');
+  assert.ok('tag' in r);
+  let d = m.save(r.data, null, { ...base, tag: r.tag.id });
+  d = m.save(d, null, { ...base, title: 'loose' });
+  d = { ...d, hidden: [r.tag.id] };
+  assert.deepEqual(m.visible(d).map(c => c.title), ['loose']);
+  assert.deepEqual(m.save(d, null, { ...base, tag: r.tag.id }).hidden, []); // saving into it shows it again
+});
+
+test('editing and deleting tags', () => {
+  const a = m.addTag(m.EMPTY, 'Garden', 'green');
+  assert.ok('tag' in a);
+  const b = m.addTag(a.data, 'Kitchen', 'red');
+  assert.ok('tag' in b);
+  let d = m.save(b.data, null, { ...base, tag: a.tag.id });
+  d = { ...d, hidden: [a.tag.id] };
+  assert.ok('error' in m.editTag(d, a.tag.id, 'KITCHEN', 'green'));
+  const e = m.editTag(d, a.tag.id, ' garden  beds ', 'teal'); // renaming to itself in other case is fine too
+  assert.ok('data' in e);
+  assert.deepEqual(e.data.tags[0], { id: a.tag.id, name: 'garden beds', color: 'teal' });
+  assert.ok('data' in m.editTag(d, a.tag.id, 'GARDEN', 'green'));
+  assert.equal(m.tagUses(d, a.tag.id), 1);
+  const gone = m.deleteTag(d, a.tag.id);
+  assert.deepEqual(gone.tags.map(t => t.name), ['Kitchen']);
+  assert.equal(gone.chores[0].tag, null); // chore kept, untagged
+  assert.deepEqual(gone.hidden, []);
 });

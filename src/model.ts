@@ -1,12 +1,28 @@
 // Chore data and date rules. No UI or platform code, so every app shares it.
 
-export const LISTS = {
-  chores: { name: 'Chores', color: '#2e8b57' },
-  errands: { name: 'Errands', color: '#d9730d' },
-  personal: { name: 'Personal', color: '#7a5cc7' },
+/** Colors a tag can have. Mid-tone, so they show on light and dark themes and under a white tick. */
+export const TAG_COLORS = {
+  red: { name: 'Red', color: '#e5484d' },
+  orange: { name: 'Orange', color: '#ea6c1a' },
+  yellow: { name: 'Yellow', color: '#d4a017' },
+  green: { name: 'Green', color: '#2e9e5b' },
+  teal: { name: 'Teal', color: '#12a594' },
+  blue: { name: 'Blue', color: '#3b82f6' },
+  indigo: { name: 'Indigo', color: '#5b5bd6' },
+  purple: { name: 'Purple', color: '#8e4ec6' },
+  pink: { name: 'Pink', color: '#d6409f' },
+  brown: { name: 'Brown', color: '#a0704f' },
 };
-export type ListId = keyof typeof LISTS;
-export const LIST_IDS = Object.keys(LISTS) as ListId[];
+export type TagColor = keyof typeof TAG_COLORS;
+export const TAG_COLOR_IDS = Object.keys(TAG_COLORS) as TagColor[];
+/** Used for chores without a tag. */
+export const UNTAGGED_COLOR = '#8e8e93';
+
+export interface Tag {
+  id: string;
+  name: string;
+  color: TagColor;
+}
 
 export const REPEATS = {
   none: 'Never',
@@ -25,7 +41,7 @@ export interface Values {
   title: string;
   date: Day | null;
   time: string; // 'HH:MM', or '' for none
-  list: ListId;
+  tag: string | null; // a Tag id
   repeat: Repeat;
   notes: string;
 }
@@ -46,12 +62,37 @@ export const DEFAULT_SETTINGS: Settings = { appearance: 'system', lightTheme: 'c
 
 export interface Data {
   chores: Chore[];
-  hidden: ListId[];
+  tags: Tag[];
+  hidden: string[]; // tag ids whose chores are hidden
   view: 'month' | 'week';
   settings: Settings;
 }
 
-export const EMPTY: Data = { chores: [], hidden: [], view: 'month', settings: DEFAULT_SETTINGS };
+export const EMPTY: Data = { chores: [], tags: [], hidden: [], view: 'month', settings: DEFAULT_SETTINGS };
+
+/**
+ * Turns whatever was saved, by any version of the app, into current data.
+ * Before 0.2, chores had a fixed list (chores, errands, personal) instead of a tag.
+ * Those lists are gone, so those chores start untagged.
+ */
+export function upgrade(saved: unknown): Data {
+  type Saved = Omit<Partial<Data>, 'chores'> & { chores?: (Partial<Chore> & { list?: string })[] };
+  const s = (saved ?? {}) as Saved;
+  const tags = Array.isArray(s.tags) ? s.tags : [];
+  const tagIds = new Set(tags.map(t => t.id));
+  const chores = (Array.isArray(s.chores) ? s.chores : []).map(({ list: _old, ...c }) => ({
+    ...c,
+    tag: c.tag && tagIds.has(c.tag) ? c.tag : null,
+  }) as Chore);
+  return {
+    ...EMPTY,
+    ...s,
+    chores,
+    tags,
+    hidden: (Array.isArray(s.hidden) ? s.hidden : []).filter(id => tagIds.has(id)),
+    settings: { ...DEFAULT_SETTINGS, ...s.settings },
+  };
+}
 const ANY = 'any';
 const LOCALE = 'en-US';
 
@@ -89,7 +130,10 @@ export const fmtTime = (t: string) =>
 
 /* ---------- Reading ---------- */
 export const isDone = (c: Chore, day: Day | null) => c.done.includes(day ?? ANY);
-export const visible = (d: Data) => d.chores.filter(c => !d.hidden.includes(c.list));
+export const isHidden = (d: Data, c: Chore) => !!c.tag && d.hidden.includes(c.tag); // untagged chores always show
+export const visible = (d: Data) => d.chores.filter(c => !isHidden(d, c));
+export const findTag = (d: Data, id: string | null) => (id ? d.tags.find(t => t.id === id) : undefined);
+export const tagColor = (d: Data, id: string | null) => { const tag = findTag(d, id); return tag ? TAG_COLORS[tag.color].color : UNTAGGED_COLOR; };
 export const byTime = (a: Chore, b: Chore) => a.time.localeCompare(b.time);
 export const choresOn = (d: Data, day: Day) => visible(d).filter(c => occursOn(c, day)).sort(byTime);
 
@@ -153,7 +197,40 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const edit = (d: Data, id: string, change: (c: Chore) => Partial<Chore>): Data =>
   ({ ...d, chores: d.chores.map(c => (c.id === id ? { ...c, ...change(c) } : c)) });
 
-export const defaultList = (d: Data): ListId => LIST_IDS.find(id => !d.hidden.includes(id)) ?? 'chores';
+const cleanName = (name: string) => name.trim().replace(/\s+/g, ' ');
+/** Why a tag name can't be used, or '' if it can. `except` is the tag being renamed. */
+function nameProblem(d: Data, name: string, except?: string) {
+  if (!name) return 'Give the tag a name.';
+  if (d.tags.some(t => t.id !== except && t.name.toLowerCase() === name.toLowerCase())) return `There's already a tag called "${name}".`;
+  return '';
+}
+
+/** Adds a tag and returns it with the new data. Names are unique, ignoring case. */
+export function addTag(d: Data, name: string, color: TagColor): { data: Data; tag: Tag } | { error: string } {
+  const clean = cleanName(name);
+  const error = nameProblem(d, clean);
+  if (error) return { error };
+  const tag: Tag = { id: newId(), name: clean, color };
+  return { data: { ...d, tags: [...d.tags, tag] }, tag };
+}
+
+/** Renames or recolors a tag. Its chores keep it. */
+export function editTag(d: Data, id: string, name: string, color: TagColor): { data: Data } | { error: string } {
+  const clean = cleanName(name);
+  const error = nameProblem(d, clean, id);
+  if (error) return { error };
+  return { data: { ...d, tags: d.tags.map(t => (t.id === id ? { ...t, name: clean, color } : t)) } };
+}
+
+/** Deletes a tag. Its chores are kept and become untagged. */
+export const deleteTag = (d: Data, id: string): Data => ({
+  ...d,
+  tags: d.tags.filter(t => t.id !== id),
+  hidden: d.hidden.filter(x => x !== id),
+  chores: d.chores.map(c => (c.tag === id ? { ...c, tag: null } : c)),
+});
+
+export const tagUses = (d: Data, id: string) => d.chores.filter(c => c.tag === id).length;
 
 export function toggle(d: Data, id: string, day: Day | null): Data {
   const k = day ?? ANY;
@@ -162,7 +239,7 @@ export function toggle(d: Data, id: string, day: Day | null): Data {
 
 export function save(d: Data, id: string | null, input: Values): Data {
   const v: Values = input.date ? input : { ...input, time: '', repeat: 'none' };
-  const hidden = d.hidden.filter(x => x !== v.list); // never save into a list you can't see
+  const hidden = d.hidden.filter(x => x !== v.tag); // never save into a tag you can't see
   const old = id ? d.chores.find(c => c.id === id) : undefined;
   if (!old) return { ...d, hidden, chores: [...d.chores, { ...v, id: newId(), done: [], skip: [], until: null }] };
   let history: Partial<Chore> = {};
@@ -192,4 +269,4 @@ export function removeFuture(d: Data, c: Chore, day: Day): Data {
   return day <= c.date! ? drop(d, c.id) : edit(d, c.id, () => ({ until: addDays(day, -1) }));
 }
 export const clearDone = (d: Data): Data =>
-  ({ ...d, chores: d.chores.filter(c => c.date || !isDone(c, null) || d.hidden.includes(c.list)) });
+  ({ ...d, chores: d.chores.filter(c => c.date || !isDone(c, null) || isHidden(d, c)) });

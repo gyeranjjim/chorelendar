@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useDrop } from './dnd';
-import { choresOn, daysFrom, fmt, fmtTime, isDone, LISTS, monthDays, startOfWeek, toDate, type Chore, type Data, type Day } from './model';
-import { useSettings, useTheme } from './theme';
+import { choresOn, daysFrom, fmt, fmtTime, isDone, monthDays, TAG_COLORS, UNTAGGED_COLOR, startOfWeek, toDate, type Chore, type Data, type Day } from './model';
+import { useSettings, useTags, useTheme } from './theme';
 import { Btn, Chip, Row } from './ui';
 
 export interface CalendarProps {
@@ -106,6 +106,8 @@ export function WideCalendar(p: CalendarProps) {
 export function PhoneCalendar({ onPick, ...p }: CalendarProps & { onPick: (day: Day) => void }) {
   const t = useTheme();
   const { showTimes } = useSettings();
+  const tags = useTags();
+  const tagColor = (id: string | null) => { const tag = tags.find(x => x.id === id); return tag ? TAG_COLORS[tag.color].color : UNTAGGED_COLOR; };
   const month = p.cursor.slice(0, 7);
   const weekView = p.data.view === 'week';
   const weeks = weeksOf(weekView ? daysFrom(startOfWeek(p.cursor), 7) : monthDays(p.cursor));
@@ -134,7 +136,7 @@ export function PhoneCalendar({ onPick, ...p }: CalendarProps & { onPick: (day: 
                   }}>{toDate(day).getDate()}</Text>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 3, height: 5, marginTop: 2 }}>
-                  {open.map(c => <View key={c.id} style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: LISTS[c.list].color }} />)}
+                  {open.map(c => <View key={c.id} style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: tagColor(c.tag) }} />)}
                 </View>
               </Pressable>
             );

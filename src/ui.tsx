@@ -1,7 +1,7 @@
 import { Platform, Pressable, Text, View } from 'react-native';
 import { useDrag } from './dnd';
-import { fmtTime, isDone, LISTS, type Chore, type Day } from './model';
-import { useSettings, useTheme } from './theme';
+import { fmtTime, isDone, type Chore, type Day } from './model';
+import { useSettings, useTagColor, useTheme } from './theme';
 
 export const isWeb = Platform.OS === 'web';
 
@@ -80,7 +80,7 @@ export function Chip({ chore, day, onToggle, onOpen, wrap }: ItemProps & { wrap?
   const ref = useDrag({ id: chore.id, day });
   const { showTimes } = useSettings();
   const done = isDone(chore, day);
-  const color = LISTS[chore.list].color;
+  const color = useTagColor(chore.tag);
   return (
     <View
       ref={ref}
@@ -108,11 +108,12 @@ export function Row({ chore, day, onToggle, onOpen, detail }: ItemProps & { deta
   const t = useTheme();
   const ref = useDrag({ id: chore.id, day });
   const done = isDone(chore, day);
+  const color = useTagColor(chore.tag);
   return (
     <View ref={ref} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingVertical: isWeb ? 5 : 8 }}>
       <View style={{ paddingTop: 2 }}>
         <Check
-          done={done} color={LISTS[chore.list].color} size={isWeb ? 17 : 22}
+          done={done} color={color} size={isWeb ? 17 : 22}
           label={`Done: ${chore.title}`} onPress={() => onToggle(chore, day)}
         />
       </View>

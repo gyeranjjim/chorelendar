@@ -2,10 +2,11 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useDrop } from './dnd';
 import {
-  clearDone, defaultList, fmt, fmtTime, isDone, LIST_IDS, LISTS, move, save, todoSections,
+  clearDone, deleteTag, editTag, fmt, fmtTime, isDone, move, save, TAG_COLORS, tagUses, todoSections,
   type Chore, type Data, type Day, type Entry,
 } from './model';
-import { useSettings, useTheme } from './theme';
+import { useSettings, useTags, useTheme } from './theme';
+import { TagEditor } from './TagPicker';
 import { Btn, Check, isWeb, Row } from './ui';
 
 function Section({ title, color, children, action, onDrop }: {
@@ -32,6 +33,9 @@ export function Todo({ data, today, update, onToggle, onOpen }: {
 }) {
   const t = useTheme();
   const { showTimes } = useSettings();
+  const tags = useTags();
+  const [editingTag, setEditingTag] = useState<string | null>(null);
+  const editing = tags.find(x => x.id === editingTag);
   const [quick, setQuick] = useState('');
   const { overdue, today: todays, soon, anytime } = todoSections(data, today);
 
@@ -48,7 +52,7 @@ export function Todo({ data, today, update, onToggle, onOpen }: {
   const add = () => {
     const title = quick.trim();
     if (!title) return;
-    update(d => save(d, null, { title, date: null, time: '', list: defaultList(d), repeat: 'none', notes: '' }));
+    update(d => save(d, null, { title, date: null, time: '', tag: null, repeat: 'none', notes: '' }));
     setQuick('');
   };
 
@@ -84,18 +88,36 @@ export function Todo({ data, today, update, onToggle, onOpen }: {
         <Btn label="Add" onPress={add} />
       </View>
 
-      <View style={{ paddingHorizontal: 16, paddingVertical: 10, gap: isWeb ? 6 : 14, borderTopWidth: 1, borderColor: t.line, flexDirection: isWeb ? 'column' : 'row' }}>
-        {LIST_IDS.map(id => {
-          const on = !data.hidden.includes(id);
-          const flip = () => update(d => ({ ...d, hidden: on ? [...d.hidden, id] : d.hidden.filter(x => x !== id) }));
+      <View style={{ paddingHorizontal: 16, paddingVertical: 10, gap: isWeb ? 6 : 14, borderTopWidth: 1, borderColor: t.line, flexDirection: isWeb ? 'column' : 'row', flexWrap: 'wrap' }}>
+        {tags.length === 0 && <Text style={{ color: t.muted, fontSize: 13 }}>Tags you add to chores show up here.</Text>}
+        {tags.map(tag => {
+          const on = !data.hidden.includes(tag.id);
+          const flip = () => update(d => ({ ...d, hidden: on ? [...d.hidden, tag.id] : d.hidden.filter(x => x !== tag.id) }));
           return (
-            <View key={id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Check square done={on} color={LISTS[id].color} label={`Show ${LISTS[id].name}`} onPress={flip} />
-              <Text onPress={flip} style={{ color: t.text, fontSize: 14 }}>{LISTS[id].name}</Text>
+            <View key={tag.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Check square done={on} color={TAG_COLORS[tag.color].color} label={`Show ${tag.name}`} onPress={flip} />
+              <Text onPress={flip} numberOfLines={1} style={{ color: t.text, fontSize: 14, flexShrink: 1 }}>{tag.name}</Text>
+              <Pressable
+                role="button" aria-label={`Edit ${tag.name}`} hitSlop={6} onPress={() => setEditingTag(tag.id)}
+                style={({ pressed }) => ({ marginLeft: 'auto', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, backgroundColor: pressed ? t.hover : 'transparent' })}>
+                <Text style={{ color: t.muted, fontSize: 13 }}>✎</Text>
+              </Pressable>
             </View>
           );
         })}
       </View>
+      {editing && (
+        <TagEditor
+          key={editing.id} tag={editing} uses={tagUses(data, editing.id)} onClose={() => setEditingTag(null)}
+          onSave={(name, color) => {
+            const r = editTag(data, editing.id, name, color);
+            if ('error' in r) return r;
+            update(d => { const now = editTag(d, editing.id, name, color); return 'data' in now ? now.data : d; });
+            setEditingTag(null);
+          }}
+          onDelete={() => { update(d => deleteTag(d, editing.id)); setEditingTag(null); }}
+        />
+      )}
     </View>
   );
 }

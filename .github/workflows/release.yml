@@ -29,11 +29,18 @@ jobs:
       - run: npm test
       - run: npx tsc
       # Versions count up with each release: 0.1.1, 0.1.2, ...
+      # Versions are <series>.<n>: each release in a series counts up from 0.
+      # To start a new series (e.g. 0.3), change SERIES here.
       - name: Set version
         id: version
         shell: bash
+        env:
+          SERIES: "0.2"
+          GH_TOKEN: ${{ github.token }}
         run: |
-          version="0.1.${{ github.run_number }}"
+          last=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName \
+            --jq "[.[].tagName | select(startswith(\"v$SERIES.\")) | ltrimstr(\"v$SERIES.\") | tonumber] | max // -1")
+          version="$SERIES.$((last + 1))"
           npm version "$version" --no-git-tag-version
           echo "version=$version" >> "$GITHUB_OUTPUT"
       # Builds the installer, its blockmap and latest.yml into release/ without uploading.

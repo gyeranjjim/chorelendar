@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DateField } from './DateField';
-import { LIST_IDS, LISTS, REPEATS, type Chore, type Day, type ListId, type Repeat, type Values } from './model';
+import { REPEATS, type Chore, type Day, type Repeat, type Values } from './model';
+import { TagPicker, type AddTag } from './TagPicker';
 import { useSettings, useTheme } from './theme';
 import { Btn, Choice, isWeb } from './ui';
 
@@ -19,8 +20,8 @@ function Field({ label, children, flex }: { label: string; children: ReactNode; 
 }
 
 /** Add or edit a chore. Mounted fresh each time it opens. */
-export function Editor({ editing: { chore, day }, list, onSave, onDelete, onDeleteFuture, onClose }: {
-  editing: Editing; list: ListId;
+export function Editor({ editing: { chore, day }, onAddTag, onSave, onDelete, onDeleteFuture, onClose }: {
+  editing: Editing; onAddTag: AddTag;
   onSave: (v: Values) => void; onDelete: () => void; onDeleteFuture: () => void; onClose: () => void;
 }) {
   const t = useTheme();
@@ -29,8 +30,8 @@ export function Editor({ editing: { chore, day }, list, onSave, onDelete, onDele
   const { width, height } = useWindowDimensions();
   const phone = width < 700;
   const [v, setV] = useState<Values>(() => chore
-    ? { title: chore.title, date: chore.date, time: chore.time, list: chore.list, repeat: chore.repeat, notes: chore.notes }
-    : { title: '', date: day, time: '', list, repeat: 'none', notes: '' });
+    ? { title: chore.title, date: chore.date, time: chore.time, tag: chore.tag, repeat: chore.repeat, notes: chore.notes }
+    : { title: '', date: day, time: '', tag: null, repeat: 'none', notes: '' });
   const set = (change: Partial<Values>) => setV(old => ({ ...old, ...change }));
 
   const series = !!chore && chore.repeat !== 'none';
@@ -68,8 +69,8 @@ export function Editor({ editing: { chore, day }, list, onSave, onDelete, onDele
             <Field label="Repeat">
               <Choice label="Repeat" options={Object.entries(REPEATS) as [Repeat, string][]} value={v.date ? v.repeat : 'none'} disabled={!v.date} onChange={x => set({ repeat: x })} />
             </Field>
-            <Field label="List">
-              <Choice label="List" options={LIST_IDS.map((id): [ListId, string] => [id, LISTS[id].name])} value={v.list} onChange={x => set({ list: x })} />
+            <Field label="Tag">
+              <TagPicker value={v.tag} onChange={x => set({ tag: x })} onAdd={onAddTag} />
             </Field>
             <Field label="Notes">
               <TextInput aria-label="Notes" multiline value={v.notes} onChangeText={x => set({ notes: x })} style={[input, { minHeight: 68, paddingVertical: 8, textAlignVertical: 'top' }]} />
