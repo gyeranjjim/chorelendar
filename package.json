@@ -24,7 +24,7 @@
   "description": "Calendar and to-do list for chores",
   "author": "Chorelendar",
   "scripts": {
-    "test": "node --test src/model.test.ts",
+    "test": "node --test src/model.test.ts src/themes.test.ts",
     "typecheck": "tsc",
     "iphone": "expo start",
     "build:web": "expo export --platform web",

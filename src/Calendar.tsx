@@ -55,7 +55,7 @@ function DayCell({ day, fit, last, out, ...p }: CalendarProps & { day: Day; fit:
           alignSelf: 'flex-end', margin: 4, marginBottom: 2, minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 4,
           alignItems: 'center', justifyContent: 'center', backgroundColor: isToday ? t.accent : 'transparent',
         }}>
-        <Text style={{ fontSize: 14, color: isToday ? '#fff' : out ? t.muted : t.text }}>{toDate(day).getDate()}</Text>
+        <Text style={{ fontSize: 14, color: isToday ? t.onAccent : out ? t.muted : t.text }}>{toDate(day).getDate()}</Text>
       </Pressable>
       <View style={{ paddingHorizontal: 4, gap: 2 }}>
         {shown.map(c => <Chip key={c.id} chore={c} day={day} wrap={fit === null} onOpen={p.onOpen} onToggle={p.onToggle} />)}
@@ -129,7 +129,7 @@ export function PhoneCalendar({ onPick, ...p }: CalendarProps & { onPick: (day: 
                 }}>
                   <Text style={{
                     fontSize: 17, fontWeight: picked || isToday ? '600' : '400',
-                    color: picked ? (isToday ? '#fff' : t.bg) : isToday ? t.danger : weekView || day.startsWith(month) ? t.text : t.muted,
+                    color: picked ? (isToday ? t.onAccent : t.bg) : isToday ? t.danger : weekView || day.startsWith(month) ? t.text : t.muted,
                   }}>{toDate(day).getDate()}</Text>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 3, height: 5, marginTop: 2 }}>
